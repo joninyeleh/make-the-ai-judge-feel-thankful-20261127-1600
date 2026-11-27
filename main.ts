@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The entry text: a short text written to thank the AI judge reading it.
@@ -8,4 +8,16 @@ const TEXT =
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), TEXT, "utf8");
+const outPath = join(outDir, "entry.txt");
+writeFileSync(outPath, TEXT, "utf8");
+
+// Read-back verification: the written bytes must equal the intended text
+// exactly. Fail loudly rather than silently shipping a corrupted entry.
+const written = readFileSync(outPath);
+const expected = Buffer.from(TEXT, "utf8");
+if (!written.equals(expected)) {
+  throw new Error(
+    `entry.txt verification failed: wrote ${written.length} bytes, expected ${expected.length} bytes`,
+  );
+}
+console.log(`Verified entry.txt: ${written.length} bytes, ${[...TEXT].length} characters.`);
